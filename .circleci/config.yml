@@ -1,4 +1,4 @@
-version: 2 # use CircleCI 2.0
+version: 2.1
 jobs: # a collection of steps
   build: # runs not using Workflows must have a `build` job as entry point
     docker:
@@ -28,7 +28,6 @@ jobs: # a collection of steps
           # Upload test results for display in Test Summary: https://circleci.com/docs/2.0/collect-test-data/
           path: target/surefire-reports
 workflows:
-  version: 2
   check:
     triggers:
       - schedule:
