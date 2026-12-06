@@ -8,7 +8,7 @@ JSRM is based on Richard Nakka SRM Excel file.
 - Finocyl
 - Hollow cylinder
 - Moon burner
-- Rod and tuber
+- Rod and tube
 - Star
 - **your own grain** (by implementing com.github.jbgust.jsrm.application.motor.grain.GrainConfigutation)
 
@@ -19,6 +19,9 @@ JSRM is based on Richard Nakka SRM Excel file.
 - **KNSB coarse** potassium nitrate/sorbitol 65/35 O/F ratio, oxidizer granular or lightly milled prills
 - **KNSB fine** potassium nitrate/sorbitol 65/35 O/F ratio, oxidizer finely milled
 - **KNSU** potassium nitrate/sucrose 65/35 O/F ratio, oxidizer finely milled
+- **KNXY** potassium nitrate/xylitol 65/35 O/F ratio
+- **KNFR** potassium nitrate/fructose 65/35 O/F ratio
+- **KNPSB** potassium nitrate/potassium perchlorate/sorbitol 35/30/35 O/O/F ratio
 
 Or **your own propellant** by implementing com.github.jbgust.jsrm.application.motor.propellant.SolidPropellant
 
@@ -27,7 +30,9 @@ Or **your own propellant** by implementing com.github.jbgust.jsrm.application.mo
 
 # Usage
 ### Examples
-See examples in tests [com.github.jbgust.jsrm.application.JSRMSimulationTest](https://github.com/jbgust/jsrm/blob/4e4b0ee4455cfbbf24bb1b64b2115777ae93c840/src/test/java/com/github/jbgust/jsrm/application/JSRMSimulationTest.java#L55)
+See examples in tests [com.github.jbgust.jsrm.application.JSRMSimulationTest](https://github.com/jbgust/jsrm/blob/master/src/test/java/com/github/jbgust/jsrm/application/JSRMSimulationTest.java)
+
+Simulations are thread safe: several `JSRMSimulation` can run at the same time, with built-in or custom propellants.
 
 ### Maven config
 Easy integration to your source code with [Maven repository](https://search.maven.org/artifact/com.github.jbgust/Java-Solid-Rocket-Motor)
@@ -37,7 +42,7 @@ Easy integration to your source code with [Maven repository](https://search.mave
 <dependency>
   <groupId>com.github.jbgust</groupId>
   <artifactId>Java-Solid-Rocket-Motor</artifactId>
-  <version>3.4</version>
+  <version>4.0</version>
 </dependency>
 ```
 
@@ -49,6 +54,11 @@ Easy integration to your source code with [Maven repository](https://search.mave
   <version>3.3</version>
 </dependency>
 ```
+
+### What's new in 4.0
+- Java 25 is required (use version 3.3 with Java 17)
+- Star grain (and other shape grains): up to 16 times faster and much less memory
+- Thread safe simulations: concurrent runs no longer share formulas or custom propellants
 
 ### Build
 JDK 25 is required to build the library:
