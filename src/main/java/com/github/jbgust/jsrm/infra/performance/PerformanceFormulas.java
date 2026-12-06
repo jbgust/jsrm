@@ -102,7 +102,9 @@ public enum PerformanceFormulas implements Formula {
 
     @Override
     public Expression getExpression() {
-        return expression;
+        // The enum is shared by all the simulations (and threads) and an Expression is mutable
+        // (setVariables), so each caller gets its own copy.
+        return new Expression(expression);
     }
 
     @Override

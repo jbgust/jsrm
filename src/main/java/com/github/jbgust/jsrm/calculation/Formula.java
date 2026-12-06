@@ -10,6 +10,10 @@ public interface Formula {
 
     String getName();
 
+    /**
+     * @return an Expression that can be used (setVariables / evaluate) by the caller only:
+     * implementations shared between simulations must return a new instance
+     */
     Expression getExpression();
 
     String getExpressionAsString();
