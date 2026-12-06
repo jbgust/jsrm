@@ -53,8 +53,11 @@ public class JSRMSimulation {
      */
     public JSRMResult run(JSRMConfig customConfig) {
         this.config = customConfig;
+        Integer propellantId = null;
         try {
-            Map<JSRMConstant, Double> constants = ConstantsExtractor.extract(motor, config);
+            // custom propellants are registered only for this simulation (see finally)
+            propellantId = RegisteredPropellant.registerForSimulation(motor.getPropellantGrain().getPropellant());
+            Map<JSRMConstant, Double> constants = ConstantsExtractor.extract(motor, config, propellantId);
 
             Map<ChamberPressureCalculation.Results, List<Double>> chamberPressureResults = new ChamberPressureCalculation(motor, config, constants).compute();
 
@@ -77,6 +80,10 @@ public class JSRMSimulation {
             return buildResult(config, constants, chamberPressureResults, timeSinceBurnStartProvider, performanceCalculationResult);
         } catch (Exception e) {
            throw new SimulationFailedException(e);
+        } finally {
+            if (propellantId != null) {
+                RegisteredPropellant.releaseSimulationPropellant(propellantId);
+            }
         }
     }
 

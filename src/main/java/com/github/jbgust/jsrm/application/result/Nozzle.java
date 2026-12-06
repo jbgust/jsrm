@@ -1,13 +1,8 @@
 package com.github.jbgust.jsrm.application.result;
 
-import net.objecthunter.exp4j.ExpressionBuilder;
 
 public class Nozzle {
 
-    private static final String CROSS_SECTION_DIAMETER_VAR = "crossSectionDiameter";
-    private static final String ANGLE_VAR = "angle";
-    private static final ExpressionBuilder nozzleLenghtExpression = new ExpressionBuilder("crossSectionDiameter / 2 / tan(angle * pi / 180)")
-            .variables(CROSS_SECTION_DIAMETER_VAR, ANGLE_VAR);
 
     private final double nozzleThroatDiameterInMillimeter;
     private final double chamberInsideDiameterInMillimeter;
@@ -92,10 +87,8 @@ public class Nozzle {
     }
 
     private double getLength(double divergenceHalfAngleInDegree, double crossSectionDiameter) {
-        return nozzleLenghtExpression
-                .build()
-                .setVariable(CROSS_SECTION_DIAMETER_VAR, crossSectionDiameter)
-                .setVariable(ANGLE_VAR, divergenceHalfAngleInDegree)
-                .evaluate();
+        // crossSectionDiameter / 2 / tan(angle * pi / 180)
+        // (a shared static ExpressionBuilder was used before, but build() is not thread safe)
+        return crossSectionDiameter / 2 / Math.tan(divergenceHalfAngleInDegree * Math.PI / 180);
     }
 }

@@ -32,13 +32,28 @@ See examples in tests [com.github.jbgust.jsrm.application.JSRMSimulationTest](ht
 ### Maven config
 Easy integration to your source code with [Maven repository](https://search.maven.org/artifact/com.github.jbgust/Java-Solid-Rocket-Motor)
 
+#### Java 25
+```
+<dependency>
+  <groupId>com.github.jbgust</groupId>
+  <artifactId>Java-Solid-Rocket-Motor</artifactId>
+  <version>3.4</version>
+</dependency>
+```
+
 #### Java 17
 ```
 <dependency>
   <groupId>com.github.jbgust</groupId>
   <artifactId>Java-Solid-Rocket-Motor</artifactId>
-  <version>3.1</version>
+  <version>3.3</version>
 </dependency>
+```
+
+### Build
+JDK 25 is required to build the library:
+```
+mvn clean install
 ```
 
 ### Javadoc

@@ -53,14 +53,13 @@ public abstract class ExtrudedShapeGrain extends ExtrudedGrain implements GrainC
 		if (rLen<0)
 			return zero;
 
-		Area burn = getCrossSection(regression);
+		// the sides surface is computed with the cross section area (see getCachedArea)
+		getCachedArea(regression);
+		double sides = sidesSurfaceCache.get(regression);
 
-		if (burn.isEmpty())
-			return zero;
+		if (Double.isNaN(sides))
+			return zero; // empty cross section
 
-		burn.subtract(getCrossSection(regression + .001));
-
-		double sides = ShapeUtil.perimeter(burn) / 2 * rLen;
 		double ends = getEndsBurningSurfaceArea(regression)*numberOfBurningEnds(regression);
 		return sides+ends;
 
@@ -70,10 +69,41 @@ public abstract class ExtrudedShapeGrain extends ExtrudedGrain implements GrainC
 		return getCachedArea(regression);
 	}
 
-	private Map<Double, Double> areaCache = new HashMap<>();
+	private final Map<Double, Double> areaCache = new HashMap<>();
+	private final Map<Double, Double> sidesSurfaceCache = new HashMap<>();
 
+	/**
+	 * Computing a regressed cross section is expensive (lot of memory and CPU), so when it is computed
+	 * for its area, the sides burning surface (which needs the same cross section) is computed too and
+	 * only the results are kept.
+	 */
 	private double getCachedArea(double regression) {
-		return areaCache.computeIfAbsent(regression, currentRegression -> ShapeUtil.area(getCrossSection(regression)));
+		Double cachedArea = areaCache.get(regression);
+		if (cachedArea != null)
+			return cachedArea;
+
+		Area crossSection = getCrossSection(regression);
+		double area = ShapeUtil.area(crossSection);
+		areaCache.put(regression, area);
+		// crossSection is modified by computeSidesSurface, so it must be called after the area computation
+		sidesSurfaceCache.put(regression, computeSidesSurface(regression, crossSection));
+		return area;
+	}
+
+	/**
+	 * @return the sides burning surface or NaN if the cross section is empty
+	 */
+	private double computeSidesSurface(double regression, Area burn) {
+		if (burn.isEmpty())
+			return Double.NaN;
+
+		double rLen = regressedLength(regression);
+		if (regression>webThickness() || rLen<0)
+			return 0d; // not used by surfaceArea which returns 0 in this case
+
+		burn.subtract(getCrossSection(regression + .001));
+
+		return ShapeUtil.perimeter(burn) / 2 * rLen;
 	}
 
 	/**

@@ -8,6 +8,7 @@ import com.github.jbgust.jsrm.infra.pressure.function.*;
 import net.objecthunter.exp4j.Expression;
 import net.objecthunter.exp4j.ExpressionBuilder;
 
+import java.util.Collections;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -113,6 +114,9 @@ public enum PressureFormulas implements Formula {
 
     private final Expression expression;
     private final Set<String> dependencies;
+    // Cached because they are requested for each formula on each calculation line
+    private volatile Set<Formula> dependenciesAsFormula;
+    private volatile Set<String> variablesNames;
     private final String expressionAsString;
 
     PressureFormulas(FormulaConfiguration config) {
@@ -140,7 +144,9 @@ public enum PressureFormulas implements Formula {
 
     @Override
     public Expression getExpression() {
-        return expression;
+        // The enum is shared by all the simulations (and threads) and an Expression is mutable
+        // (setVariables), so each caller gets its own copy.
+        return new Expression(expression);
     }
 
     @Override
@@ -150,12 +156,20 @@ public enum PressureFormulas implements Formula {
 
     @Override
     public Set<Formula> getDependencies() {
-        return dependencies.stream().map(PressureFormulas::valueOf).collect(Collectors.toSet());
+        // computed lazily because enum constants can't be resolved in the enum constructor
+        if (dependenciesAsFormula == null) {
+            dependenciesAsFormula = Collections.unmodifiableSet(
+                    dependencies.stream().map(PressureFormulas::valueOf).collect(Collectors.toSet()));
+        }
+        return dependenciesAsFormula;
     }
 
     @Override
     public Set<String> getVariablesNames() {
-        return expression.getVariableNames();
+        if (variablesNames == null) {
+            variablesNames = Collections.unmodifiableSet(expression.getVariableNames());
+        }
+        return variablesNames;
     }
 
     private static class Functions {

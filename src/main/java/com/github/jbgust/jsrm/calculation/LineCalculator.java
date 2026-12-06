@@ -2,6 +2,7 @@ package com.github.jbgust.jsrm.calculation;
 
 import com.github.jbgust.jsrm.calculation.exception.LineCalculatorException;
 import com.google.common.collect.ImmutableMap;
+import net.objecthunter.exp4j.Expression;
 import com.github.jbgust.jsrm.calculation.exception.InvalidResultException;
 
 import java.util.HashMap;
@@ -21,6 +22,8 @@ public class LineCalculator {
     private final Map<Formula, Double> initialValues;
     private final Set<ResultLineProvider> resultLineProviders;
     private final Map<String, Double> previousLineResults;
+    // Expressions are mutable, each LineCalculator uses its own instances (one by formula)
+    private final Map<Formula, Expression> expressions = new HashMap<>();
 
     private Map<Formula, Double> currentLineResults;
     private Map<String, Double> currentLineProvidedResult;
@@ -84,7 +87,7 @@ public class LineCalculator {
                         .putAll(getPreviousVariables(formula))
                         .putAll(constants)
                         .build();
-                double result = formula.getExpression()
+                double result = getExpression(formula)
                         .setVariables(variables)
                         .evaluate();
 
@@ -94,11 +97,15 @@ public class LineCalculator {
                 currentLineResults.put(formula, result);
             } catch (Exception e){
                 Map<String, Double> variablesUsed = variables.entrySet().stream()
-                        .filter(entry -> formula.getExpression().getVariableNames().contains(entry.getKey()))
+                        .filter(entry -> getExpression(formula).getVariableNames().contains(entry.getKey()))
                         .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
                 throw new LineCalculatorException(formula, variablesUsed, lineNumber, previousLineResults, currentLineResults, e);
             }
         }
+    }
+
+    private Expression getExpression(Formula formula) {
+        return expressions.computeIfAbsent(formula, Formula::getExpression);
     }
 
     private boolean hasInitialValue(Formula formula) {

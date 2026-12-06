@@ -2,7 +2,11 @@ package com.github.jbgust.jsrm.application.motor.grain.core;
 
 import java.awt.*;
 import java.awt.geom.*;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
+import java.util.IdentityHashMap;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -19,6 +23,25 @@ public class BurningShape {
 			a = new Area(s);
 		}
 
+		/**
+		 * Union by pairs (divide and conquer): much cheaper than adding the areas one by one
+		 */
+		private static Area union(List<Area> areas) {
+			if (areas.isEmpty())
+				return new Area();
+			while (areas.size() > 1) {
+				List<Area> merged = new ArrayList<>((areas.size() + 1) / 2);
+				for (int j = 0; j < areas.size(); j += 2) {
+					Area area = areas.get(j);
+					if (j + 1 < areas.size())
+						area.add(areas.get(j + 1));
+					merged.add(area);
+				}
+				areas = merged;
+			}
+			return areas.get(0);
+		}
+
 		public Area getRegressedShape(double regression){
 			if ( regression == 0 )
 				return a;
@@ -27,15 +50,25 @@ public class BurningShape {
 			//with the circle creates a small amount of error which
 			//shows up when the resulting edge is no longer exactly
 			//colinear with the original edge.
-			Area rRect = new Area();
-			Area rCirc = new Area();
+			//
+			//Adding each rect and each circle one by one with Area.add() was very expensive
+			//(memory and CPU), so:
+			//- all rects are accumulated in a single path and converted to an Area only once:
+			//  with the non-zero winding rule the Area constructor computes their union in one pass.
+			//  All rects have the same orientation (it only depends on the sign of the regression),
+			//  so overlapping parts never cancel each other.
+			//- circles are merged by pairs (divide and conquer), it's faster than a single path
+			//  because circles overlap a lot when the regression grows.
+			Path2D.Double rects = new Path2D.Double(Path2D.WIND_NON_ZERO);
+			List<Area> circles = new ArrayList<>();
 
 			PathIterator i = a.getPathIterator(new AffineTransform(), .001);
+			double[] coords = new double[6];
 			double[] last = {0,0};
 			double[] first = {0,0};
+			double er = Math.abs(regression);
 
 			while (!i.isDone()) {
-				double[] coords = new double[6];
 				int type = i.currentSegment(coords);
 				switch (type){
 					case PathIterator.SEG_MOVETO:
@@ -50,23 +83,25 @@ public class BurningShape {
 						double dx = coords[0]-last[0];
 						double dy = coords[1]-last[1];
 						double len = Math.sqrt(dx*dx + dy*dy);
-						double[] normal = {-dy/len,dx/len};
 
-						//Calculate the displacement of the endpoints
-						//to create a rect
-						double[] displacement = {regression*normal[0], regression*normal[1]};
+						// a zero length edge gives an empty rect (and a NaN normal)
+						if ( len > 0 ) {
+							double nx = -dy/len;
+							double ny = dx/len;
 
-						//Create that rect. Winding does not seem to matter...
-						GeneralPath p = new GeneralPath();
-						p.moveTo(last[0], last[1]);
-						p.lineTo(last[0]+displacement[0], last[1]+displacement[1]);
-						p.lineTo(coords[0]+displacement[0], coords[1]+displacement[1]);
-						p.lineTo(coords[0], coords[1]);
-						p.closePath();
-						rRect.add( new Area(p));
+							//Calculate the displacement of the endpoints
+							//to create a rect
+							double ddx = regression*nx;
+							double ddy = regression*ny;
 
-						double er = Math.abs(regression);
-						rCirc.add(new Area(new Ellipse2D.Double(coords[0]-er, coords[1]-er, 2*er, 2*er)));
+							rects.moveTo(last[0], last[1]);
+							rects.lineTo(last[0]+ddx, last[1]+ddy);
+							rects.lineTo(coords[0]+ddx, coords[1]+ddy);
+							rects.lineTo(coords[0], coords[1]);
+							rects.closePath();
+						}
+
+						circles.add(new Area(new Ellipse2D.Double(coords[0]-er, coords[1]-er, 2*er, 2*er)));
 
 						last[0] = coords[0];
 						last[1] = coords[1];
@@ -78,6 +113,8 @@ public class BurningShape {
 				i.next();
 			}
 
+			Area rRect = new Area(rects);
+			Area rCirc = union(circles);
 
 			if ( regression > 0 ){
 				//Combine all together
@@ -178,6 +215,7 @@ public class BurningShape {
 	private Set<ShapeAndTrans> plus = new HashSet<>();
 	private Set<ShapeAndTrans> minus = new HashSet<>();
 	private Set<ShapeAndTrans> inhibited = new HashSet<>();
+	private final Map<Shape, RegressableShape> regressableShapes = new IdentityHashMap<>();
 
 	private Shape regress(Shape s, double mm, boolean plus) {
 		if (s instanceof Ellipse2D) {
@@ -219,8 +257,8 @@ public class BurningShape {
 			}
 
 		} else {
-			RegressableShape r = new RegressableShape(s);
-			System.out.println("Warning: Complex (non circle / square) geometry slows me down.");
+			// The source shape never changes: build its Area only once
+			RegressableShape r = regressableShapes.computeIfAbsent(s, RegressableShape::new);
 			return r.getRegressedShape(mm * (plus?-1:1));
 		}
 

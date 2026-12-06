@@ -17,6 +17,14 @@ import static java.util.stream.Collectors.toMap;
 public class ConstantsExtractor {
 
     public static Map<JSRMConstant, Double> extract(SolidRocketMotor solidRocketMotor, JSRMConfig config) {
+        return extract(solidRocketMotor, config,
+                RegisteredPropellant.registerPropellant(solidRocketMotor.getPropellantGrain().getPropellant()));
+    }
+
+    /**
+     * @param propellantIdentifier the id of the motor propellant in {@link RegisteredPropellant}
+     */
+    public static Map<JSRMConstant, Double> extract(SolidRocketMotor solidRocketMotor, JSRMConfig config, int propellantIdentifier) {
         PropellantGrain propellantGrain = solidRocketMotor.getPropellantGrain();
 
         SolidPropellant propellant = propellantGrain.getPropellant();
@@ -39,7 +47,7 @@ public class ConstantsExtractor {
         constants.put(pbd, PBD);
         constants.put(rat, UNIVERSAL_GAS_CONSTANT / propellant.getEffectiveMolecularWeight());
         constants.put(k, propellant.getK());
-        constants.put(propellantId, Double.valueOf(RegisteredPropellant.registerPropellant(propellant)));
+        constants.put(propellantId, (double) propellantIdentifier);
         constants.put(cstar, computeCstarValue(constants));
         constants.put(k2ph, propellant.getK2Ph());
         constants.put(mgrain, computeGrainMass(constants.get(rhopgrain), propellantGrain));

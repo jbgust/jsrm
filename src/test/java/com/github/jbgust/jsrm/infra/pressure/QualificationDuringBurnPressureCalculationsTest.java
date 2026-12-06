@@ -13,6 +13,7 @@ import com.github.jbgust.jsrm.infra.pressure.csv.CsvToDuringBurnPressureLine;
 import com.github.jbgust.jsrm.infra.pressure.csv.DuringBurnPressureCsvLineAggregator;
 import com.github.jbgust.jsrm.infra.pressure.resultprovider.EndGrainSurfaceResultProvider;
 import com.github.jbgust.jsrm.infra.pressure.resultprovider.GrainVolumeResultProvider;
+import com.github.jbgust.jsrm.infra.pressure.resultprovider.ProgressionResultProvider;
 import com.google.common.collect.ImmutableMap;
 import org.assertj.core.data.Offset;
 import org.junit.jupiter.api.BeforeAll;
@@ -71,6 +72,7 @@ class QualificationDuringBurnPressureCalculationsTest {
                 .withConstants(ConstantsExtractor.toCalculationFormat(constants))
                 .withInitialValues(initialValues)
                 .withResultLineProviders(
+                        new ProgressionResultProvider(jsrmConfig.getNumberLineDuringBurnCalculation()),
                         new EndGrainSurfaceResultProvider(solidRocketMotor.getPropellantGrain().getGrainConfigutation(),jsrmConfig.getNumberLineDuringBurnCalculation()),
                         new GrainVolumeResultProvider(solidRocketMotor.getPropellantGrain().getGrainConfigutation(),jsrmConfig.getNumberLineDuringBurnCalculation()))
                 .createCalculator();
