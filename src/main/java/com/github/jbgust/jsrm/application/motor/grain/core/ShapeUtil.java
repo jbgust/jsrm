@@ -29,8 +29,8 @@ public class ShapeUtil {
 		double x = 0, y = 0, sx = 0, sy = 0;
 		double nx, ny;
 		double area = 0;
+		double[] coords = new double[6];
 		while (!i.isDone()) {
-			double[] coords = new double[6];
 			int type = i.currentSegment(coords);
 			switch( type ){
 			case PathIterator.SEG_CLOSE:
@@ -77,8 +77,8 @@ public class ShapeUtil {
 		PathIterator i = a.getPathIterator(new AffineTransform(), .001);
 		double x = 0, y = 0;
 		double len = 0;
+		double[] coords = new double[6];
 		while (!i.isDone()) {
-			double[] coords = new double[6];
 			int type = i.currentSegment(coords);
 			if (type == PathIterator.SEG_LINETO) {
 				double nx = coords[0];

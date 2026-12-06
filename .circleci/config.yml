@@ -2,7 +2,7 @@ version: 2 # use CircleCI 2.0
 jobs: # a collection of steps
   build: # runs not using Workflows must have a `build` job as entry point
     docker:
-      - image: maven:3.8.4-openjdk-17
+      - image: maven:3.9.11-eclipse-temurin-25
     working_directory: ~/jsrm # directory where steps will run
     steps: # a collection of executable commands
 

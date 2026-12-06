@@ -8,6 +8,11 @@ import static com.github.jbgust.jsrm.application.result.MotorClassification.I;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.data.Percentage.withPercentage;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+
+import java.time.Duration;
+
+import com.github.jbgust.jsrm.application.exception.SimulationFailedException;
 
 import com.github.jbgust.jsrm.utils.KNSU_SRM_2014;
 import org.junit.jupiter.api.Test;
@@ -73,6 +78,39 @@ class StarGrainTest extends MotorSimGrainTestConfiguration{
         assertThat(result.getGrainMassInKg()).isCloseTo(0.166, withPercentage(0.3));
         assertThat(result.getSpecificImpulseInSecond()).isCloseTo(122, withPercentage(1.8));
         assertThat(result.getTotalImpulseInNewtonSecond()).isCloseTo(198, withPercentage(1.8));
+    }
+
+    /**
+     * METEOR request -791102925 crashed the server (OutOfMemoryError: Java heap space)
+     * during the safe KN retry. The first run fails (chamber pressure too low), the retry must succeed quickly.
+     */
+    @Test
+    void shouldNotCrashWithSmallStarGrainAndLowKn() {
+        StarGrain grain = new StarGrain(21d, 4d, 7d, 5, 1, 80d, INHIBITED);
+        SolidRocketMotor motor = new SolidRocketMotor(
+                new PropellantGrain(KNSU, grain),
+                new CombustionChamber(21d, 85d), 4.5d);
+
+        JSRMConfigBuilder configBuilder = new JSRMConfigBuilder()
+                .withAmbiantPressureInMPa(0.101)
+                .withCombustionEfficiencyRatio(0.95)
+                .withDensityRatio(0.95)
+                .withErosiveBurningAreaRatioThreshold(6)
+                .withErosiveBurningVelocityCoefficient(0)
+                .withNozzleEfficiency(0.85)
+                .withNozzleErosionInMillimeter(0)
+                .withOptimalNozzleDesign(true)
+                .withNumberOfCalculationLine(400);
+
+        assertTimeoutPreemptively(Duration.ofSeconds(30), () -> {
+            assertThatThrownBy(() -> new JSRMSimulation(motor).run(configBuilder.withSafeKNFailure(false).createJSRMConfig()))
+                    .isInstanceOf(SimulationFailedException.class);
+
+            JSRMResult result = new JSRMSimulation(motor).run(configBuilder.withSafeKNFailure(true).createJSRMConfig());
+
+            assertThat(result.getNumberOfKNCorrection()).isGreaterThan(0);
+            assertThat(result.getMotorParameters()).isNotEmpty();
+        });
     }
 
     @Test

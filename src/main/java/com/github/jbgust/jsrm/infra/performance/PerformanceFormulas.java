@@ -9,6 +9,7 @@ import net.objecthunter.exp4j.Expression;
 import net.objecthunter.exp4j.ExpressionBuilder;
 import net.objecthunter.exp4j.function.Function;
 
+import java.util.Collections;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -69,6 +70,9 @@ public enum PerformanceFormulas implements Formula {
 
     private final Expression expression;
     private final Set<String> dependencies;
+    // Cached because they are requested for each formula on each calculation line
+    private volatile Set<Formula> dependenciesAsFormula;
+    private volatile Set<String> variablesNames;
     private final String expressionAsString;
 
     PerformanceFormulas(FormulaConfiguration config) {
@@ -108,12 +112,20 @@ public enum PerformanceFormulas implements Formula {
 
     @Override
     public Set<Formula> getDependencies() {
-        return dependencies.stream().map(PerformanceFormulas::valueOf).collect(Collectors.toSet());
+        // computed lazily because enum constants can't be resolved in the enum constructor
+        if (dependenciesAsFormula == null) {
+            dependenciesAsFormula = Collections.unmodifiableSet(
+                    dependencies.stream().map(PerformanceFormulas::valueOf).collect(Collectors.toSet()));
+        }
+        return dependenciesAsFormula;
     }
 
     @Override
     public Set<String> getVariablesNames() {
-        return expression.getVariableNames();
+        if (variablesNames == null) {
+            variablesNames = Collections.unmodifiableSet(expression.getVariableNames());
+        }
+        return variablesNames;
     }
 
     private static class Functions {
