@@ -1,5 +1,9 @@
 # Règles pour Claude
 
+## Langue
+
+- **Toujours répondre en français**, quelle que soit la langue de la question.
+
 ## Git
 
 - **Ne jamais pousser** (`git push`, ni aucune autre forme de publication sur un dépôt distant).
