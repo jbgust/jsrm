@@ -1,0 +1,21 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "maven: verify (tests)",
+      "detail": "Compile et lance tous les tests JUnit",
+      "type": "shell",
+      "command": "mvn verify",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "maven: install (sans tests)",
+      "detail": "Installe jsrm dans le dépôt Maven local, pour le tester depuis le backend",
+      "type": "shell",
+      "command": "mvn install -DskipTests",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    }
+  ]
+}
